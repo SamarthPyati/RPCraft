@@ -387,10 +387,10 @@ def run_security_comparison():
     print(f"""
   {'Attack':<22} {'Insecure RPC':<20} {'Secure RPC'}
   {'─'*58}
-  {'Eavesdropping':<22} {RED+'Vulnerable ✗':<29+RESET} {GREEN}Protected ✓{RESET}
-  {'Response Tampering':<22} {RED+'Vulnerable ✗':<29+RESET} {GREEN}Detected ✓{RESET}
-  {'Replay Attack':<22} {RED+'Vulnerable ✗':<29+RESET} {GREEN}Rejected ✓{RESET}
-  {'Credential Theft':<22} {RED+'Vulnerable ✗':<29+RESET} {GREEN}Encrypted ✓{RESET}
+  {'Eavesdropping':<22} {RED}{'Vulnerable ✗':<20}{RESET} {GREEN}Protected ✓{RESET}
+  {'Response Tampering':<22} {RED}{'Vulnerable ✗':<20}{RESET} {GREEN}Detected ✓{RESET}
+  {'Replay Attack':<22} {RED}{'Vulnerable ✗':<20}{RESET} {GREEN}Rejected ✓{RESET}
+  {'Credential Theft':<22} {RED}{'Vulnerable ✗':<20}{RESET} {GREEN}Encrypted ✓{RESET}
 
   {BOLD}Security mechanisms used in secure_rpc.py:{RESET}
     • AES-128-CTR  — confidentiality (encrypt all message content)

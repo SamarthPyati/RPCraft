@@ -215,7 +215,16 @@ def demo_interactive():
                     print(f"    {YELLOW}{m}{R}")
                 continue
 
-            parts = line.split()
+            import shlex
+            try:
+                parts = shlex.split(line)
+            except ValueError as e:
+                print(f"  {RED}✗ Parse error: {e}{R}")
+                continue
+                
+            if not parts:
+                continue
+                
             method = parts[0]
             raw_args = parts[1:]
 
