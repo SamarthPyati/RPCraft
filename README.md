@@ -267,3 +267,8 @@ mac_key = SHA-256(secret || "mac")        # 32-byte HMAC-SHA256 key
 
 No framework dependencies. The RPC core uses only the Python standard library (`socket`, `threading`, `json`, `hmac`, `hashlib`).
 
+---
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE)
