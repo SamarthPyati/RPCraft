@@ -15,6 +15,8 @@ Usage:
 import sys
 import os
 import time
+import shlex
+import logging
 import argparse
 import threading
 
@@ -180,30 +182,38 @@ def demo_interactive():
     server.start(blocking=False)
     time.sleep(0.2)
 
+    # Silence INFO logs from background threads so they don't bleed
+    # into the interactive prompt line while the user is typing.
+    logging.disable(logging.INFO)
+
+    print(f"  {GREEN}Secure RPC server running on port 9400{R}")
     print(f"""
-  {GREEN}Secure RPC server running on port 9400{R}
-  Available methods: math.add, math.multiply, math.factorial, math.sqrt,
-                     str.reverse, str.caesar, str.uppercase,
-                     kv.set, kv.get, kv.list,
-                     auth.login, sys.ping, sys.time
+  {BOLD}Available methods:{R}
+    math.add  math.subtract  math.multiply  math.divide  math.sqrt  math.factorial
+    str.reverse  str.uppercase  str.word_count  str.caesar
+    kv.set  kv.get  kv.delete  kv.list
+    auth.login  auth.whoami  sys.ping  sys.time  sys.info
 
-  Commands:
-    <method> <arg1> <arg2> ...   Call a method (args auto-parsed)
-    list                         Show all methods
-    quit                         Exit
+  {BOLD}Commands:{R}
+    {CYAN}<method> [arg1] [arg2] ...{R}   Call a remote procedure (args auto-parsed)
+    {CYAN}list{R}                          Show all registered methods
+    {CYAN}quit{R}                          Disconnect and exit
 
-  Examples:
-    math.add 10 32
-    str.caesar "Hello World" 13
-    kv.set mykey myvalue
-    auth.login alice password123
+  {BOLD}Examples:{R}
+    {YELLOW}math.add 10 32{R}
+    {YELLOW}str.caesar "Hello World" 13{R}
+    {YELLOW}kv.set mykey myvalue{R}
+    {YELLOW}auth.login alice password123{R}
   """)
+
+    prompt = f"  {CYAN}{BOLD}rpc>{R} "
 
     with SecureRPCClient('127.0.0.1', 9400, secret_key=SECRET) as client:
         while True:
             try:
-                line = input(f"  {CYAN}rpc> {R}").strip()
+                line = input(prompt).strip()
             except (EOFError, KeyboardInterrupt):
+                print()
                 break
 
             if not line:
@@ -211,24 +221,25 @@ def demo_interactive():
             if line.lower() in ('quit', 'exit', 'q'):
                 break
             if line.lower() == 'list':
+                print()
                 for m in server.registered_methods:
                     print(f"    {YELLOW}{m}{R}")
+                print()
                 continue
 
-            import shlex
             try:
                 parts = shlex.split(line)
             except ValueError as e:
-                print(f"  {RED}✗ Parse error: {e}{R}")
+                print(f"  {RED}✗ Parse error: {e}{R}\n")
                 continue
-                
+
             if not parts:
                 continue
-                
-            method = parts[0]
+
+            method   = parts[0]
             raw_args = parts[1:]
 
-            # Auto-parse args: try int, float, else string
+            # Auto-parse args: int → float → string
             params = []
             for a in raw_args:
                 try:    params.append(int(a))
@@ -238,15 +249,17 @@ def demo_interactive():
                         params.append(a)
 
             try:
-                t0 = time.time()
-                result = client.call(method, params)
-                latency = (time.time() - t0) * 1000
-                print(f"  {GREEN}→ {result}{R}  {DIM}({latency:.1f}ms){R}")
+                t0      = time.perf_counter()
+                result  = client.call(method, params)
+                latency = (time.perf_counter() - t0) * 1000
+                print(f"  {GREEN}✓  {result}{R}  {DIM}({latency:.1f} ms){R}\n")
             except RPCException as e:
-                print(f"  {RED}✗ Error [{e.code}]: {e.message}{R}")
+                print(f"  {RED}✗ Error [{e.code}]: {e.message}{R}\n")
             except Exception as e:
-                print(f"  {RED}✗ {e}{R}")
+                print(f"  {RED}✗ {e}{R}\n")
 
+    # Restore logging
+    logging.disable(logging.NOTSET)
     server.stop()
     print(f"\n  {DIM}Session ended.{R}")
 
