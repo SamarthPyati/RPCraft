@@ -142,8 +142,12 @@ class SecureTransport:
         raw = json.dumps(envelope).encode('utf-8') + MESSAGE_DELIM
         sock.sendall(raw)
 
-    def recv(self, sock: socket.socket, timeout: float = 10.0) -> dict:
-        """Receive, verify HMAC, check replay, decrypt payload."""
+    def recv(self, sock: socket.socket, timeout: float = None) -> dict:
+        """
+        Receive, verify HMAC, check replay, decrypt payload.
+        timeout=None → block indefinitely (used server-side).
+        timeout=<float> → raise on expiry (used client-side).
+        """
         sock.settimeout(timeout)
         buf = b''
         while True:
@@ -210,7 +214,8 @@ class SecureRPCServer(RPCServer):
         self.logger.info(f"Secure client connected: {addr[0]}:{addr[1]}")
         try:
             while True:
-                request = transport.recv(conn)
+                # timeout=None → block until the client sends something
+                request = transport.recv(conn, timeout=None)
                 if request is None:
                     break
                 response = self._dispatch(request)
@@ -224,10 +229,13 @@ class SecureRPCServer(RPCServer):
                 })
             except Exception:
                 pass
+        except (ConnectionResetError, BrokenPipeError):
+            pass
         except Exception as e:
             self.logger.error(f"Error: {e}")
         finally:
             conn.close()
+            self.logger.info(f"Client disconnected: {addr[0]}:{addr[1]}")
 
 
 # ─── Secure Client ────────────────────────────────────────────────────────────

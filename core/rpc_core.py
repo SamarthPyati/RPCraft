@@ -73,15 +73,19 @@ class Transport:
         sock.sendall(raw)
 
     @staticmethod
-    def recv(sock: socket.socket, timeout: float = 10.0) -> Optional[dict]:
-        """Read one newline-terminated JSON message from socket."""
+    def recv(sock: socket.socket, timeout: float = None) -> Optional[dict]:
+        """
+        Read one newline-terminated JSON message from socket.
+        timeout=None → block indefinitely (used server-side).
+        timeout=<float> → raise RPCException on expiry (used client-side).
+        """
         sock.settimeout(timeout)
         buf = b''
         try:
             while True:
                 chunk = sock.recv(BUFFER_SIZE)
                 if not chunk:
-                    return None   # Connection closed
+                    return None   # Connection closed cleanly
                 buf += chunk
                 if MESSAGE_DELIM in buf:
                     line, _ = buf.split(MESSAGE_DELIM, 1)
@@ -214,7 +218,9 @@ class RPCServer:
         self.logger.info(f"Client connected: {addr[0]}:{addr[1]}")
         try:
             while True:
-                request = Transport.recv(conn)
+                # timeout=None → block until the client sends something
+                # This allows idle interactive sessions without disconnecting
+                request = Transport.recv(conn, timeout=None)
                 if request is None:
                     break
 
@@ -225,7 +231,7 @@ class RPCServer:
 
         except RPCException as e:
             self.logger.warning(f"RPC error from {addr}: {e}")
-        except ConnectionResetError:
+        except (ConnectionResetError, BrokenPipeError):
             pass
         finally:
             conn.close()
@@ -339,6 +345,7 @@ class RPCClient:
 
         with self._lock:
             Transport.send(self._sock, request)
+            # Client-side: use timeout so the call doesn't hang forever
             response = Transport.recv(self._sock, timeout=self.timeout)
 
         if response is None:
