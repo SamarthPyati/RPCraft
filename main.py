@@ -1,5 +1,5 @@
 def main():
-    print("Hello from rpc-project!")
+    print("Hello from RPCraft!")
 
 
 if __name__ == "__main__":

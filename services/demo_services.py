@@ -75,6 +75,10 @@ def svc_uppercase(s):
     """Convert string to uppercase."""
     return s.upper()
 
+def svc_lowercase(s):
+    """Convert string to uppercase."""
+    return s.lower()
+
 def svc_word_count(s):
     """Count words in a string."""
     return len(s.split())
@@ -178,6 +182,7 @@ SERVICE_MAP = {
     # Strings
     "str.reverse":     svc_reverse,
     "str.uppercase":   svc_uppercase,
+    "str.lowercase":   svc_lowercase,
     "str.word_count":  svc_word_count,
     "str.caesar":      svc_caesar_cipher,
     # KV Store

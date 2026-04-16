@@ -36,35 +36,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from core.rpc_core import RPCClient, RPCServer, Transport, RPCException
 from services.demo_services import register_all
 
-# ─── Cleanup Utilities ────────────────────────────────────────────────────────
-
-def _cleanup_ports():
-    """Force cleanup of listening sockets (macOS/Linux)."""
-    import subprocess
-    import os
-    
-    # Kill any Python processes still holding ports 9010-9012
-    for port in [9010, 9011, 9012]:
-        try:
-            if os.uname().sysname == 'Darwin':  # macOS
-                subprocess.run(
-                    f"lsof -ti:{port} 2>/dev/null | xargs kill -9 2>/dev/null",
-                    shell=True,
-                    timeout=1
-                )
-            else:  # Linux
-                subprocess.run(
-                    f"fuser -k {port}/tcp 2>/dev/null",
-                    shell=True,
-                    timeout=1
-                )
-        except Exception:
-            pass
-    
-    # Give OS time to release ports
-    time.sleep(0.5)
-
-
 # ─── Color & Formatting ──────────────────────────────────────────────────────
 
 class Colors:
